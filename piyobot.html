@@ -6,7 +6,7 @@
   <title>piyobot 管理パネル</title>
   <link rel="stylesheet" href="style.css">
   <style>
-    /* 認証ゲート・ルール編集用スタイル */
+    /* 認証ゲート・ルール編集・コマンドログ設定用スタイル */
     .auth-gate-overlay {
       position: fixed;
       inset: 0;
@@ -92,7 +92,8 @@
       margin-bottom: 14px;
       line-height: 1.65;
     }
-    #preview-rules-box.preview-embed-box {
+    #preview-rules-box.preview-embed-box,
+    #preview-cmdlog-box.preview-embed-box {
       background-image: none;
       padding-top: 12px;
     }
@@ -105,6 +106,56 @@
     .rules-preview-body strong {
       color: #ffffff;
       font-weight: 700;
+    }
+    /* バナーなし時の緑バナー防止用スタイル */
+    .no-banner-box {
+      background-color: transparent !important;
+      background-image: none !important;
+      border-left: none !important;
+      border-left-color: transparent !important;
+      padding: 8px 4px 0 4px !important;
+      margin-top: 8px;
+      color: var(--text-main);
+      white-space: pre-wrap;
+      line-height: 1.6;
+      font-size: 0.88rem;
+    }
+    .no-banner-box strong {
+      color: #ffffff;
+      font-weight: 700;
+    }
+    .cmdlog-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .cmdlog-badge {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: #ffffff;
+    }
+    .cmdlog-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.82rem;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+    .cmdlog-switch input {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--accent-blue);
+      cursor: pointer;
+    }
+    .cmdlog-target-pill {
+      font-size: 0.75rem;
+      color: var(--accent-blue);
+      font-weight: 600;
     }
   </style>
 </head>
@@ -140,6 +191,7 @@
       <li id="menu-custom"><button onclick="switchTab('custom')">💬 カスタムメッセージ送信</button></li>
       <li id="menu-notices"><button onclick="switchTab('notices')">⚙️ 通知メッセージ設定</button></li>
       <li id="menu-rules"><button onclick="switchTab('rules')">📜 ルールを編集</button></li>
+      <li id="menu-cmdlogs"><button onclick="switchTab('cmdlogs')">📝 コマンドログ設定</button></li>
       <li id="menu-logs"><button onclick="switchTab('logs')">📜 稼働ログ</button></li>
       <li style="margin-top: 16px;"><a href="./" style="display:block; padding:12px 16px; color:var(--text-muted); text-decoration:none; font-size:0.95rem;">← メイン管理に戻る</a></li>
     </ul>
@@ -421,7 +473,7 @@
       </div>
     </section>
 
-    <!-- 4. ルールを編集画面（左：編集カード・バナー/カラー選択 / 右：構想図プレビュー） -->
+    <!-- 4. ルールを編集画面 -->
     <section id="section-rules" class="content-section">
       <div class="custom-layout">
         <div class="card">
@@ -492,7 +544,181 @@
       </div>
     </section>
 
-    <!-- 5. 稼働ログ画面 -->
+    <!-- 5. コマンドログ設定画面（左：編集カード / 右：構想図プレビュー） -->
+    <section id="section-cmdlogs" class="content-section">
+      <div class="custom-layout">
+        <div class="card">
+          <h2>コマンドログ設定</h2>
+          <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 16px;">
+            /clear、/randomnumber、/randomplayer 実行時のログ記録有無・バナー・カラー・文面を設定できます。カードをクリックすると右側プレビューの対象が切り替わります。
+          </p>
+
+          <!-- /clear 設定カード -->
+          <div class="notice-setting-card active-notice" id="cmdlog-card-clear" onclick="selectCmdLogType('clear')">
+            <div class="cmdlog-header-row">
+              <span class="cmdlog-badge">/clear</span>
+              <label class="cmdlog-switch" for="cmd-log-clear" onclick="event.stopPropagation();">
+                <input type="checkbox" id="cmd-log-clear" checked>
+                <span>ログを記録する</span>
+              </label>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 10px;">
+              <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; color: var(--text-main);" onclick="event.stopPropagation();">
+                <input type="checkbox" id="cmdlog-banner-clear" checked style="width: 16px; height: 16px; accent-color: var(--accent-blue); cursor: pointer;">
+                <span>バナーを追加する（Embedサイドバーカラー）</span>
+              </label>
+            </div>
+
+            <div class="form-group" id="cmdlog-color-section-clear" style="margin-bottom: 12px;">
+              <div class="color-picker-row">
+                <div class="color-preview-box cmdlog-color-preview" id="cmdlog-color-preview-clear" style="background-color: #5865F2;" onclick="event.stopPropagation(); openCmdLogPalette('clear', event)"></div>
+                <input type="text" id="cmdlog-color-text-clear" class="color-text-input" value="#5865F2" onclick="event.stopPropagation();" oninput="updateCmdLogColorFromInput('clear', this.value)">
+                <span style="font-size: 0.8rem; color: var(--text-muted); white-space: nowrap;">バナーカラー</span>
+
+                <div class="custom-palette-popup" id="cmdlog-palette-popup-clear">
+                  <div class="palette-canvas-container">
+                    <canvas class="palette-canvas" id="cmdlog-canvas-clear"></canvas>
+                  </div>
+                  <div class="palette-sliders">
+                    <input type="range" min="0" max="360" value="235" class="palette-slider" id="cmdlog-slider-clear">
+                  </div>
+                  <div class="palette-presets-label">カラーテンプレート</div>
+                  <div class="palette-presets-grid" id="cmdlog-presets-clear"></div>
+                  <div class="palette-default-btn" onclick="applyCmdLogDefaultColor('clear')">デフォルトに戻す (#5865F2)</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="variable-chips">
+              <span class="var-chip" onclick="event.stopPropagation(); selectCmdLogType('clear'); insertVariable('tpl-log-clear', '{user}')">+ {user}</span>
+              <span class="var-chip" onclick="event.stopPropagation(); selectCmdLogType('clear'); insertVariable('tpl-log-clear', '{count}')">+ {count}</span>
+              <span class="var-chip" onclick="event.stopPropagation(); selectCmdLogType('clear'); insertVariable('tpl-log-clear', '{channel}')">+ {channel}</span>
+            </div>
+            <textarea id="tpl-log-clear" class="form-textarea" placeholder="🧹 **[メッセージ削除]** {user} が {count}件削除しました。" onclick="event.stopPropagation(); selectCmdLogType('clear')"></textarea>
+          </div>
+
+          <!-- /randomnumber 設定カード -->
+          <div class="notice-setting-card" id="cmdlog-card-randomnumber" onclick="selectCmdLogType('randomnumber')">
+            <div class="cmdlog-header-row">
+              <span class="cmdlog-badge">/randomnumber</span>
+              <label class="cmdlog-switch" for="cmd-log-randomnumber" onclick="event.stopPropagation();">
+                <input type="checkbox" id="cmd-log-randomnumber" checked>
+                <span>ログを記録する</span>
+              </label>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 10px;">
+              <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; color: var(--text-main);" onclick="event.stopPropagation();">
+                <input type="checkbox" id="cmdlog-banner-randomnumber" checked style="width: 16px; height: 16px; accent-color: var(--accent-blue); cursor: pointer;">
+                <span>バナーを追加する（Embedサイドバーカラー）</span>
+              </label>
+            </div>
+
+            <div class="form-group" id="cmdlog-color-section-randomnumber" style="margin-bottom: 12px;">
+              <div class="color-picker-row">
+                <div class="color-preview-box cmdlog-color-preview" id="cmdlog-color-preview-randomnumber" style="background-color: #5865F2;" onclick="event.stopPropagation(); openCmdLogPalette('randomnumber', event)"></div>
+                <input type="text" id="cmdlog-color-text-randomnumber" class="color-text-input" value="#5865F2" onclick="event.stopPropagation();" oninput="updateCmdLogColorFromInput('randomnumber', this.value)">
+                <span style="font-size: 0.8rem; color: var(--text-muted); white-space: nowrap;">バナーカラー</span>
+
+                <div class="custom-palette-popup" id="cmdlog-palette-popup-randomnumber">
+                  <div class="palette-canvas-container">
+                    <canvas class="palette-canvas" id="cmdlog-canvas-randomnumber"></canvas>
+                  </div>
+                  <div class="palette-sliders">
+                    <input type="range" min="0" max="360" value="235" class="palette-slider" id="cmdlog-slider-randomnumber">
+                  </div>
+                  <div class="palette-presets-label">カラーテンプレート</div>
+                  <div class="palette-presets-grid" id="cmdlog-presets-randomnumber"></div>
+                  <div class="palette-default-btn" onclick="applyCmdLogDefaultColor('randomnumber')">デフォルトに戻す (#5865F2)</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="variable-chips">
+              <span class="var-chip" onclick="event.stopPropagation(); selectCmdLogType('randomnumber'); insertVariable('tpl-log-randomnumber', '{user}')">+ {user}</span>
+              <span class="var-chip" onclick="event.stopPropagation(); selectCmdLogType('randomnumber'); insertVariable('tpl-log-randomnumber', '{min}')">+ {min}</span>
+              <span class="var-chip" onclick="event.stopPropagation(); selectCmdLogType('randomnumber'); insertVariable('tpl-log-randomnumber', '{max}')">+ {max}</span>
+              <span class="var-chip" onclick="event.stopPropagation(); selectCmdLogType('randomnumber'); insertVariable('tpl-log-randomnumber', '{result}')">+ {result}</span>
+            </div>
+            <textarea id="tpl-log-randomnumber" class="form-textarea" placeholder="🎲 ランダム数値 ({min} 〜 {max}): **{result}** (実行: {user})" onclick="event.stopPropagation(); selectCmdLogType('randomnumber')"></textarea>
+          </div>
+
+          <!-- /randomplayer 設定カード -->
+          <div class="notice-setting-card" id="cmdlog-card-randomplayer" onclick="selectCmdLogType('randomplayer')">
+            <div class="cmdlog-header-row">
+              <span class="cmdlog-badge">/randomplayer</span>
+              <label class="cmdlog-switch" for="cmd-log-randomplayer" onclick="event.stopPropagation();">
+                <input type="checkbox" id="cmd-log-randomplayer" checked>
+                <span>ログを記録する</span>
+              </label>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 10px;">
+              <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; color: var(--text-main);" onclick="event.stopPropagation();">
+                <input type="checkbox" id="cmdlog-banner-randomplayer" checked style="width: 16px; height: 16px; accent-color: var(--accent-blue); cursor: pointer;">
+                <span>バナーを追加する（Embedサイドバーカラー）</span>
+              </label>
+            </div>
+
+            <div class="form-group" id="cmdlog-color-section-randomplayer" style="margin-bottom: 12px;">
+              <div class="color-picker-row">
+                <div class="color-preview-box cmdlog-color-preview" id="cmdlog-color-preview-randomplayer" style="background-color: #5865F2;" onclick="event.stopPropagation(); openCmdLogPalette('randomplayer', event)"></div>
+                <input type="text" id="cmdlog-color-text-randomplayer" class="color-text-input" value="#5865F2" onclick="event.stopPropagation();" oninput="updateCmdLogColorFromInput('randomplayer', this.value)">
+                <span style="font-size: 0.8rem; color: var(--text-muted); white-space: nowrap;">バナーカラー</span>
+
+                <div class="custom-palette-popup" id="cmdlog-palette-popup-randomplayer">
+                  <div class="palette-canvas-container">
+                    <canvas class="palette-canvas" id="cmdlog-canvas-randomplayer"></canvas>
+                  </div>
+                  <div class="palette-sliders">
+                    <input type="range" min="0" max="360" value="235" class="palette-slider" id="cmdlog-slider-randomplayer">
+                  </div>
+                  <div class="palette-presets-label">カラーテンプレート</div>
+                  <div class="palette-presets-grid" id="cmdlog-presets-randomplayer"></div>
+                  <div class="palette-default-btn" onclick="applyCmdLogDefaultColor('randomplayer')">デフォルトに戻す (#5865F2)</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="variable-chips">
+              <span class="var-chip" onclick="event.stopPropagation(); selectCmdLogType('randomplayer'); insertVariable('tpl-log-randomplayer', '{user}')">+ {user}</span>
+              <span class="var-chip" onclick="event.stopPropagation(); selectCmdLogType('randomplayer'); insertVariable('tpl-log-randomplayer', '{target}')">+ {target}</span>
+            </div>
+            <textarea id="tpl-log-randomplayer" class="form-textarea" placeholder="🎯 選ばれたメンバーは **{target}** さんです！ (実行: {user})" onclick="event.stopPropagation(); selectCmdLogType('randomplayer')"></textarea>
+          </div>
+
+          <button class="btn btn-blue" id="save-cmdlogs-btn" type="button">ログ設定を保存する</button>
+        </div>
+
+        <div class="sticky-preview-wrapper">
+          <div class="card preview-outer-card">
+            <div class="rules-header-row">
+              <h2 style="margin: 0;">ログプレビュー（構想図）</h2>
+              <span class="cmdlog-target-pill" id="preview-cmdlog-target">/clear</span>
+            </div>
+            <p class="preview-subtitle">選択中コマンドのログ表示イメージです。</p>
+
+            <div class="preview-card-container">
+              <div class="preview-header">
+                <img src="cat.png" alt="bot avatar" class="preview-bot-avatar" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                <div class="preview-bot-avatar" style="display:none; align-items:center; justify-content:center; font-weight:bold;">P</div>
+                <div>
+                  <div class="preview-bot-info">
+                    <span class="preview-bot-name">piyobot</span>
+                    <span class="preview-bot-tag">アプリ</span>
+                    <span class="preview-time">今日 17:45</span>
+                  </div>
+                </div>
+              </div>
+              <div class="preview-embed-box" id="preview-cmdlog-box" style="border-left-color: #5865F2;"><div class="rules-preview-body" id="preview-cmdlog-desc">🧹 **メッセージ削除** nogushunN が 10件削除しました。</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. 稼働ログ画面 -->
     <section id="section-logs" class="content-section">
       <div class="card">
         <h2>リアルタイム稼働ログ</h2>
@@ -677,6 +903,12 @@
         document.getElementById('page-title').textContent = 'ルールを編集';
         document.getElementById('page-desc').textContent = '/rules コマンドで表示されるサーバー利用規約・ルールを編集できます。';
         updateRulesPreviewUI();
+      } else if (tabName === 'cmdlogs') {
+        document.getElementById('section-cmdlogs').classList.add('active');
+        document.getElementById('menu-cmdlogs').classList.add('active');
+        document.getElementById('page-title').textContent = 'コマンドログ設定';
+        document.getElementById('page-desc').textContent = '/clear、/randomnumber、/randomplayer 実行時のログ設定を編集できます。';
+        updateCmdLogPreviewUI();
       } else if (tabName === 'logs') {
         document.getElementById('section-logs').classList.add('active');
         document.getElementById('menu-logs').classList.add('active');
@@ -771,7 +1003,7 @@
 
     window.selectNoticeTab = function(type) {
       activeNoticeType = type;
-      document.querySelectorAll('.notice-setting-card').forEach(c => c.classList.remove('active-notice'));
+      document.querySelectorAll('#section-notices .notice-setting-card').forEach(c => c.classList.remove('active-notice'));
       document.getElementById('card-' + type).classList.add('active-notice');
       updateNoticePreviewUI();
     };
@@ -993,9 +1225,11 @@
       if (enableRulesBannerCheckbox.checked) {
         previewRulesBox.className = "preview-embed-box";
         previewRulesBox.style.borderLeftColor = hex;
+        previewRulesDesc.className = "rules-preview-body";
       } else {
-        previewRulesBox.className = "preview-message-box";
-        previewRulesBox.style.borderLeft = "";
+        previewRulesBox.className = "no-banner-box";
+        previewRulesBox.style.borderLeftColor = "transparent";
+        previewRulesDesc.className = "rules-preview-body";
       }
     }
 
@@ -1123,6 +1357,259 @@
       rulesInput.focus();
     });
 
+    // ==========================================
+    // コマンドログ設定（/clear, /randomnumber, /randomplayer）
+    // ==========================================
+    let activeCmdLogType = 'clear';
+    const cmdLogData = {
+      clear: {
+        label: '/clear',
+        cardId: 'cmdlog-card-clear',
+        enableLogId: 'cmd-log-clear',
+        bannerCheckId: 'cmdlog-banner-clear',
+        colorSectionId: 'cmdlog-color-section-clear',
+        colorPreviewId: 'cmdlog-color-preview-clear',
+        colorTextId: 'cmdlog-color-text-clear',
+        popupId: 'cmdlog-palette-popup-clear',
+        canvasId: 'cmdlog-canvas-clear',
+        sliderId: 'cmdlog-slider-clear',
+        presetsId: 'cmdlog-presets-clear',
+        templateId: 'tpl-log-clear',
+        defaultColor: '#5865F2',
+        markerX: 110,
+        markerY: 60,
+        renderSample: (raw) => raw
+          .replace(/{user}/g, "nogushunN")
+          .replace(/{count}/g, "10")
+          .replace(/{channel}/g, "#ガチ話")
+      },
+      randomnumber: {
+        label: '/randomnumber',
+        cardId: 'cmdlog-card-randomnumber',
+        enableLogId: 'cmd-log-randomnumber',
+        bannerCheckId: 'cmdlog-banner-randomnumber',
+        colorSectionId: 'cmdlog-color-section-randomnumber',
+        colorPreviewId: 'cmdlog-color-preview-randomnumber',
+        colorTextId: 'cmdlog-color-text-randomnumber',
+        popupId: 'cmdlog-palette-popup-randomnumber',
+        canvasId: 'cmdlog-canvas-randomnumber',
+        sliderId: 'cmdlog-slider-randomnumber',
+        presetsId: 'cmdlog-presets-randomnumber',
+        templateId: 'tpl-log-randomnumber',
+        defaultColor: '#5865F2',
+        markerX: 110,
+        markerY: 60,
+        renderSample: (raw) => raw
+          .replace(/{user}/g, "nogushunN")
+          .replace(/{min}/g, "5")
+          .replace(/{max}/g, "10")
+          .replace(/{result}/g, "5")
+      },
+      randomplayer: {
+        label: '/randomplayer',
+        cardId: 'cmdlog-card-randomplayer',
+        enableLogId: 'cmd-log-randomplayer',
+        bannerCheckId: 'cmdlog-banner-randomplayer',
+        colorSectionId: 'cmdlog-color-section-randomplayer',
+        colorPreviewId: 'cmdlog-color-preview-randomplayer',
+        colorTextId: 'cmdlog-color-text-randomplayer',
+        popupId: 'cmdlog-palette-popup-randomplayer',
+        canvasId: 'cmdlog-canvas-randomplayer',
+        sliderId: 'cmdlog-slider-randomplayer',
+        presetsId: 'cmdlog-presets-randomplayer',
+        templateId: 'tpl-log-randomplayer',
+        defaultColor: '#5865F2',
+        markerX: 110,
+        markerY: 60,
+        renderSample: (raw) => raw
+          .replace(/{user}/g, "nogushunN")
+          .replace(/{target}/g, "しゃりもん")
+      }
+    };
+
+    const previewCmdLogTarget = document.getElementById("preview-cmdlog-target");
+    const previewCmdLogBox = document.getElementById("preview-cmdlog-box");
+    const previewCmdLogDesc = document.getElementById("preview-cmdlog-desc");
+    const saveCmdLogsBtn = document.getElementById("save-cmdlogs-btn");
+    const cmdLogPalettes = {};
+
+    window.selectCmdLogType = function(type) {
+      if (!cmdLogData[type]) return;
+      activeCmdLogType = type;
+      Object.keys(cmdLogData).forEach(k => {
+        document.getElementById(cmdLogData[k].cardId).classList.remove("active-notice");
+      });
+      document.getElementById(cmdLogData[type].cardId).classList.add("active-notice");
+      updateCmdLogPreviewUI();
+    };
+
+    function updateCmdLogPreviewUI() {
+      const conf = cmdLogData[activeCmdLogType];
+      const textarea = document.getElementById(conf.templateId);
+      const bannerChecked = document.getElementById(conf.bannerCheckId).checked;
+      const colorHex = document.getElementById(conf.colorTextId).value.trim() || conf.defaultColor;
+
+      previewCmdLogTarget.textContent = conf.label;
+
+      const rawText = textarea.value.trim() || textarea.placeholder;
+      const rendered = conf.renderSample(rawText);
+      previewCmdLogDesc.innerHTML = formatBoldHtml(rendered);
+
+      if (bannerChecked) {
+        previewCmdLogBox.className = "preview-embed-box";
+        previewCmdLogBox.style.borderLeftColor = colorHex;
+        previewCmdLogDesc.className = "rules-preview-body";
+      } else {
+        previewCmdLogBox.className = "no-banner-box";
+        previewCmdLogBox.style.borderLeftColor = "transparent";
+        previewCmdLogDesc.className = "rules-preview-body";
+      }
+    }
+
+    function applyColorToCmdLog(type, hex, resetMarker = false) {
+      const conf = cmdLogData[type];
+      document.getElementById(conf.colorTextId).value = hex;
+      document.getElementById(conf.colorPreviewId).style.backgroundColor = hex;
+
+      if (resetMarker) {
+        conf.markerX = 110;
+        conf.markerY = 60;
+        const rgb = hexToRgb(hex);
+        if (rgb) {
+          const hsl = rgbToHsl(rgb.r, rgb.g, rgb.b);
+          document.getElementById(conf.sliderId).value = hsl.h;
+          if (cmdLogPalettes[type]) {
+            cmdLogPalettes[type].draw(hsl.h, conf.markerX, conf.markerY);
+          }
+        }
+      }
+
+      if (activeCmdLogType === type) {
+        updateCmdLogPreviewUI();
+      }
+    }
+
+    window.updateCmdLogColorFromInput = function(type, hex) {
+      if (/^#[0-9A-F]{6}$/i.test(hex)) {
+        const conf = cmdLogData[type];
+        document.getElementById(conf.colorPreviewId).style.backgroundColor = hex;
+        if (activeCmdLogType === type) updateCmdLogPreviewUI();
+      }
+    };
+
+    window.openCmdLogPalette = function(type, ev) {
+      if (ev) ev.stopPropagation();
+      selectCmdLogType(type);
+
+      Object.keys(cmdLogData).forEach(k => {
+        document.getElementById(cmdLogData[k].popupId).classList.remove("open");
+      });
+
+      const conf = cmdLogData[type];
+      const popup = document.getElementById(conf.popupId);
+      popup.classList.add("open");
+
+      const currentHex = document.getElementById(conf.colorTextId).value.trim() || conf.defaultColor;
+      const rgb = hexToRgb(currentHex);
+      if (rgb) {
+        const hsl = rgbToHsl(rgb.r, rgb.g, rgb.b);
+        document.getElementById(conf.sliderId).value = hsl.h;
+        if (cmdLogPalettes[type]) {
+          cmdLogPalettes[type].draw(hsl.h, conf.markerX, conf.markerY);
+        }
+      }
+    };
+
+    window.applyCmdLogDefaultColor = function(type) {
+      const conf = cmdLogData[type];
+      applyColorToCmdLog(type, conf.defaultColor, true);
+      document.getElementById(conf.popupId).classList.remove("open");
+    };
+
+    Object.keys(cmdLogData).forEach(type => {
+      const conf = cmdLogData[type];
+      const ta = document.getElementById(conf.templateId);
+      const bannerCb = document.getElementById(conf.bannerCheckId);
+      const colorSec = document.getElementById(conf.colorSectionId);
+      const popup = document.getElementById(conf.popupId);
+      const canvas = document.getElementById(conf.canvasId);
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      const slider = document.getElementById(conf.sliderId);
+      const presetsGrid = document.getElementById(conf.presetsId);
+
+      function drawCanvas(hue, mx, my) {
+        renderHighResPalette(canvas, ctx, hue, mx, my);
+      }
+
+      cmdLogPalettes[type] = { draw: drawCanvas };
+
+      ta.addEventListener("input", () => {
+        if (activeCmdLogType === type) updateCmdLogPreviewUI();
+      });
+
+      bannerCb.addEventListener("change", (e) => {
+        colorSec.style.display = e.target.checked ? "block" : "none";
+        if (!e.target.checked) popup.classList.remove("open");
+        if (activeCmdLogType === type) updateCmdLogPreviewUI();
+      });
+
+      slider.addEventListener("input", (e) => {
+        drawCanvas(e.target.value, conf.markerX, conf.markerY);
+        const hex = readPixelHex(ctx, conf.markerX, conf.markerY);
+        applyColorToCmdLog(type, hex, false);
+      });
+
+      let isDrawing = false;
+      canvas.addEventListener("mousedown", (e) => { isDrawing = true; pickColor(e); });
+      window.addEventListener("mouseup", () => { isDrawing = false; });
+      canvas.addEventListener("mousemove", (e) => { if (isDrawing) pickColor(e); });
+
+      canvas.addEventListener("touchstart", (e) => {
+        isDrawing = true;
+        pickColor(e.touches[0]);
+        e.preventDefault();
+      }, { passive: false });
+
+      window.addEventListener("touchend", () => { isDrawing = false; });
+      canvas.addEventListener("touchmove", (e) => {
+        if (isDrawing) {
+          pickColor(e.touches[0]);
+          e.preventDefault();
+        }
+      }, { passive: false });
+
+      function pickColor(e) {
+        const rect = canvas.getBoundingClientRect();
+        const x = Math.max(0, Math.min(((e.clientX - rect.left) / rect.width) * LOGICAL_W, LOGICAL_W));
+        const y = Math.max(0, Math.min(((e.clientY - rect.top) / rect.height) * LOGICAL_H, LOGICAL_H));
+        conf.markerX = x;
+        conf.markerY = y;
+
+        drawCanvas(slider.value, x, y);
+        const hex = readPixelHex(ctx, x, y);
+        applyColorToCmdLog(type, hex, false);
+      }
+
+      presetColors.forEach(hex => {
+        const item = document.createElement("div");
+        item.className = "palette-preset-item";
+        item.style.backgroundColor = hex;
+        item.addEventListener("click", () => {
+          applyColorToCmdLog(type, hex, true);
+          popup.classList.remove("open");
+        });
+        presetsGrid.appendChild(item);
+      });
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest('.custom-palette-popup') && !e.target.classList.contains('cmdlog-color-preview')) {
+        Object.keys(cmdLogData).forEach(k => {
+          document.getElementById(cmdLogData[k].popupId).classList.remove("open");
+        });
+      }
+    });
+
     async function loadNotificationConfig() {
       try {
         const docSnap = await getDoc(doc(db, "settings", "bot_config"));
@@ -1149,8 +1636,34 @@
             updateRulesColor(data.rulesColor, true);
           }
 
+          if (typeof data.logClear === "boolean") document.getElementById("cmd-log-clear").checked = data.logClear;
+          if (typeof data.logRandomNumber === "boolean") document.getElementById("cmd-log-randomnumber").checked = data.logRandomNumber;
+          if (typeof data.logRandomPlayer === "boolean") document.getElementById("cmd-log-randomplayer").checked = data.logRandomPlayer;
+
+          if (typeof data.clearLogTemplate === "string") document.getElementById("tpl-log-clear").value = data.clearLogTemplate;
+          if (typeof data.randomNumberLogTemplate === "string") document.getElementById("tpl-log-randomnumber").value = data.randomNumberLogTemplate;
+          if (typeof data.randomPlayerLogTemplate === "string") document.getElementById("tpl-log-randomplayer").value = data.randomPlayerLogTemplate;
+
+          if (typeof data.clearLogBannerEnabled === "boolean") {
+            document.getElementById("cmdlog-banner-clear").checked = data.clearLogBannerEnabled;
+            document.getElementById("cmdlog-color-section-clear").style.display = data.clearLogBannerEnabled ? "block" : "none";
+          }
+          if (typeof data.randomNumberLogBannerEnabled === "boolean") {
+            document.getElementById("cmdlog-banner-randomnumber").checked = data.randomNumberLogBannerEnabled;
+            document.getElementById("cmdlog-color-section-randomnumber").style.display = data.randomNumberLogBannerEnabled ? "block" : "none";
+          }
+          if (typeof data.randomPlayerLogBannerEnabled === "boolean") {
+            document.getElementById("cmdlog-banner-randomplayer").checked = data.randomPlayerLogBannerEnabled;
+            document.getElementById("cmdlog-color-section-randomplayer").style.display = data.randomPlayerLogBannerEnabled ? "block" : "none";
+          }
+
+          if (data.clearLogColor) applyColorToCmdLog('clear', data.clearLogColor, true);
+          if (data.randomNumberLogColor) applyColorToCmdLog('randomnumber', data.randomNumberLogColor, true);
+          if (data.randomPlayerLogColor) applyColorToCmdLog('randomplayer', data.randomPlayerLogColor, true);
+
           updateNoticePreviewUI();
           updateRulesPreviewUI();
+          updateCmdLogPreviewUI();
         }
       } catch (e) {
         console.error("通知設定の読み込みエラー:", e);
@@ -1214,6 +1727,43 @@
       } finally {
         saveRulesBtn.disabled = false;
         saveRulesBtn.textContent = "ルールを保存する";
+      }
+    });
+
+    saveCmdLogsBtn.addEventListener("click", async () => {
+      if (!isAdminUser(auth.currentUser)) return;
+      try {
+        saveCmdLogsBtn.disabled = true;
+        saveCmdLogsBtn.textContent = "保存中...";
+
+        await setDoc(doc(db, "settings", "bot_config"), {
+          logClear: document.getElementById("cmd-log-clear").checked,
+          logRandomNumber: document.getElementById("cmd-log-randomnumber").checked,
+          logRandomPlayer: document.getElementById("cmd-log-randomplayer").checked,
+          clearLogTemplate: document.getElementById("tpl-log-clear").value,
+          randomNumberLogTemplate: document.getElementById("tpl-log-randomnumber").value,
+          randomPlayerLogTemplate: document.getElementById("tpl-log-randomplayer").value,
+          clearLogBannerEnabled: document.getElementById("cmdlog-banner-clear").checked,
+          randomNumberLogBannerEnabled: document.getElementById("cmdlog-banner-randomnumber").checked,
+          randomPlayerLogBannerEnabled: document.getElementById("cmdlog-banner-randomplayer").checked,
+          clearLogColor: document.getElementById("cmdlog-color-text-clear").value.trim() || "#5865F2",
+          randomNumberLogColor: document.getElementById("cmdlog-color-text-randomnumber").value.trim() || "#5865F2",
+          randomPlayerLogColor: document.getElementById("cmdlog-color-text-randomplayer").value.trim() || "#5865F2",
+          updatedAt: serverTimestamp()
+        }, { merge: true });
+
+        updateCmdLogPreviewUI();
+        document.getElementById('success-title').textContent = "保存完了";
+        document.getElementById('success-desc').textContent = "コマンドログ設定を保存しました！";
+        document.getElementById('success-modal').classList.add('show');
+      } catch (e) {
+        console.error("コマンドログ設定保存エラー:", e);
+        document.getElementById('error-modal-title').textContent = "エラー";
+        document.getElementById('error-msg').textContent = "コマンドログ設定の保存に失敗しました。";
+        document.getElementById('error-modal').classList.add('show');
+      } finally {
+        saveCmdLogsBtn.disabled = false;
+        saveCmdLogsBtn.textContent = "ログ設定を保存する";
       }
     });
 
